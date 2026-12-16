@@ -62,15 +62,10 @@ Key requirements:
 - The executable, case file, mesh, output locations, and environment script paths must be adapted.
 - The script sources `~/gpu_env.sh`; arrange for that file or replace the line with `gpu_env_arrhenius.sh`.
 
-### Dardel
-
-`dardel/run_cpu.sh` is an eight-rank CPU/GPU example using the Cray environment and ROCm modules.
-
-`dardel/run_gpu.sh` is a one-node GPU example. It enables GPU-aware MPI, sets Slurm CPU binding, creates log/output directories, runs `tiny_test.case`, and moves generated `*0.*` output into `output/`.
-
-Update the Slurm account, partition, modules, executable, case name, and Dardel/LUMI-specific module comments as needed.
 
 ### LUMI
+
+**(Almost-legacy: used much less than Arrhenius, might lag behind it)**
 
 `lumi/run_LUMI.sh` is a large GPU run template for 12 nodes and eight GPUs per node. It:
 
@@ -82,6 +77,16 @@ Update the Slurm account, partition, modules, executable, case name, and Dardel/
 - Moves output and cleans CSV files.
 
 All scratch, project, executable, JSON-fortran, and cleaning-script paths in this template are site-specific.
+
+### Dardel
+
+**(Legacy, no longer maintained)**
+
+`dardel/run_cpu.sh` is an eight-rank CPU/GPU example using the Cray environment and ROCm modules.
+
+`dardel/run_gpu.sh` is a one-node GPU example. It enables GPU-aware MPI, sets Slurm CPU binding, creates log/output directories, runs `tiny_test.case`, and moves generated `*0.*` output into `output/`.
+
+Update the Slurm account, partition, modules, executable, case name, and Dardel/LUMI-specific module comments as needed.
 
 ## Submit a run
 
