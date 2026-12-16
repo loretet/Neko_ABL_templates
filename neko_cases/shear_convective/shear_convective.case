@@ -33,22 +33,23 @@
             "full_stress_formulation": true,
             "nut_field": "nut",
             "velocity_solver": {
-                "type": "coupled_cg",
+                "type": "fdm",
                 "preconditioner": {
-                    "type": "jacobi"
+                    "type": "fdm"
                 },
                 "projection_space_size": 0,
-                "absolute_tolerance": 1e-7,
-                "max_iterations": 800
+                "absolute_tolerance": 1e-8,
+                "monitor": true,
+                "max_iterations": 20
             },
             "pressure_solver": {
                 "type": "gmres",
                 "preconditioner": {
-                    "type": "phmg"
+                    "type": "fdm"
                 },
                 "projection_space_size": 0,
-                "absolute_tolerance": 1e-5,
-                "max_iterations": 800
+                "absolute_tolerance": 1e-7,
+                "max_iterations": 20
             },
             "source_terms": [
                 {
