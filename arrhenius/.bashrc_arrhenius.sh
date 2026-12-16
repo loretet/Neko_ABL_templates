@@ -149,19 +149,24 @@ clean_neko_path() {
         | paste -sd ':' -
     )
 }
-
 neko_cpu() {
     clean_neko_path
     export NEKO_PATH="/home/ldl/neko_cpu/"
     export PATH="$PATH:$NEKO_PATH/bin"
 }
-
 neko_gpu() {
     clean_neko_path
     export NEKO_PATH="/home/ldl/neko_gpu/"
     export PATH="$PATH:$NEKO_PATH/bin"
 }
 
+# Make neko using the optimised preconditioner and direct linear solver (for boxes) made by Tim:
+make_neko() {
+	local user_file="$1"
+	cp ~/neko_extra_nla/fdm/box_fdm.F90 ~/neko_extra_nla/fdm/fdm_dev.hip .
+	cp fdm_dev.hip fdm_dev.cu 
+	makeneko box_fdm.F90 fdm_dev.cu "$user_file"
+}
 
 # Use makedepf90 to compile Neko with dependencies after adding new files:
 export PATH=$PATH:/home/ldl/makedepf90/bin/
