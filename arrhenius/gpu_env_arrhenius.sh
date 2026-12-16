@@ -7,6 +7,11 @@ ml GPU/buildenv-gcccuda/2026.03-cu13.0
 export OMP_PLACES=cores
 export OMP_PROC_BIND=close                      # only useful if using OpenMP
 
+#Export variables to improve scaling on GH-200
+export CUDA_VISIBLE_DEVICES=$SLURM_LOCALID
+export NEKO_THP_DISABLE=1                         # huge pages off
+exec numactl --membind="$SLURM_LOCALID" "$@"      # memory binding
+
 # Load pySEMTools (to adapt from Adalberto)
 #source /nobackup/proj/disk/kthmech/personal/adperez/gpu_software/python_3.13.5_gpu/bin/activate # Activate python enviroment
 #source /nobackup/proj/disk/kthmech/personal/adperez/gpu_software/pySEMTools/3rd_party/install/env.sh # Activate pysemtools 3rd party
