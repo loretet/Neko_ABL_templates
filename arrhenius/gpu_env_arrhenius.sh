@@ -9,8 +9,8 @@ export OMP_PROC_BIND=close                      # only useful if using OpenMP
 
 #Export variables to improve scaling on GH-200
 export CUDA_VISIBLE_DEVICES=$SLURM_LOCALID
-export NEKO_THP_DISABLE=1                         # huge pages off
-exec numactl --membind="$SLURM_LOCALID" "$@"      # memory binding
+export NEKO_THP_DISABLE=1  # turn huge pages off
+export NEKO_MEMBIND=1      # memory binding
 
 # Load pySEMTools (to adapt from Adalberto)
 #source /nobackup/proj/disk/kthmech/personal/adperez/gpu_software/python_3.13.5_gpu/bin/activate # Activate python enviroment
