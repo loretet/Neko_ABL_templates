@@ -30,9 +30,9 @@
             "full_stress_formulation": true,
             "nut_field": "nut",
             "velocity_solver": {
-                "type": "fdm",
+                "type": "coupled_cg",
                 "preconditioner": {
-                    "type": "fdm"
+                    "type": "jacobi"
                 },
                 "projection_space_size": 0,
                 "absolute_tolerance": 1e-8,
