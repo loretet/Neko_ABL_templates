@@ -27,7 +27,7 @@ contains
     real(kind=rp) :: x, y, z
     real(kind=rp) :: eps, kx, ky, lx, ly, alpha, beta, gamma, delta, PI
     real(kind=rp) :: z1, z2, ze
-    real(kind=rp) :: theta0, theta1, alpha_theta, gamma_theta
+    real(kind=rp) :: theta0, alpha_theta, gamma_theta
 
     PI = (4.*atan(1.))
 
@@ -88,7 +88,7 @@ contains
              if (z .le. z1) then
                 s%x(i,1,1,1) = theta0
              else
-                s%x(i,1,1,1) = theta1 + alpha_theta * (z - z1)
+                s%x(i,1,1,1) = theta0 + alpha_theta * (z - z1)
              endif
           end do
        elseif (scheme_name .eq. 'TKE') then
