@@ -23,7 +23,9 @@ NEKO_EXEC="neko_${casename}"             # user executable built with makeneko, 
 MESH_FILE="/nobackup/proj/disk/abl-simulations/personal/ldl/meshes/${mesh}.nmsh"
 OUTPUT_DIR="${CASE_DIR}/output/${mesh}/${casename}/"
 LOG_DIR="${CASE_DIR}/output/${mesh}/logfiles/"
+LOG_FILE="${LOG_DIR}/log.run_${casename}"
 CLEAN_SCRIPT="/home/ldl/scripts/clean_csv.sh"                         
+WATCH_SCRIPT="/home/ldl/scripts/check_hang.sh"
 
 SBATCH_TIME=$(grep -m1 "^#SBATCH --time=" "$0" | cut -d'=' -f2 | awk '{print $1}')
 
@@ -72,10 +74,17 @@ sed -i "s|\"output_directory\":.*|\"output_directory\": \"$OUTPUT_DIR\",|g" "$CA
 sed -i "s|\"mesh_file\":.*|\"mesh_file\": \"$MESH_FILE\",|g" "$CASE_FILE"
 sed -i "s|\"job_timelimit\":.*|\"job_timelimit\": \"$SBATCH_TIME\",|g" "$CASE_FILE"
 
+# Check in the background that the log keeps being written (warns in the job output)
+if [ -x "$WATCH_SCRIPT" ]; then
+    "$WATCH_SCRIPT" --watch "$LOG_FILE" &
+    WATCH_PID=$!
+fi
+
 # Run and log the case
-srun --unbuffered ./select_gpu ./${NEKO_EXEC} ${CASE_FILE} > "${LOG_DIR}/log.run_${casename}" 2>&1
+srun --unbuffered ./select_gpu ./${NEKO_EXEC} ${CASE_FILE} > "${LOG_FILE}" 2>&1
 
 # Clean after the run
+[ -n "$WATCH_PID" ] && kill "$WATCH_PID" 2>/dev/null
 rm -f ./select_gpu
 mv *0.* "${OUTPUT_DIR}"
 if [ -n "$CLEAN_SCRIPT" ] && [ -x "$CLEAN_SCRIPT" ]; then

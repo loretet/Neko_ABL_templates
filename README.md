@@ -69,12 +69,12 @@ Key requirements:
 
 `lumi/run_LUMI.sh` is a large GPU run template for 12 nodes and eight GPUs per node. It:
 
-- Loads the CPE, ROCm, HDF5/JSON-fortran, and MPI environments.
+- Sources `~/gpu_env.sh` (copy `gpu_env_lumi.sh` there), which loads the CPE, ROCm, JSON-fortran, and MPI environments.
 - Checks rank-to-GPU balance.
 - Binds ranks to cores or uses a node-count-dependent CPU-mask setting.
 - Updates the case `output_directory`, `mesh_file`, and job time limit.
 - Runs the executable through `select_gpu`.
-- Moves output and cleans CSV files.
+- Moves output, cleans CSV files, and runs the `nekabl` post-processing if it is installed.
 
 All scratch, project, executable, JSON-fortran, and cleaning-script paths in this template are site-specific.
 
@@ -85,6 +85,8 @@ All scratch, project, executable, JSON-fortran, and cleaning-script paths in thi
 `dardel/run_cpu.sh` is an eight-rank CPU/GPU example using the Cray environment and ROCm modules.
 
 `dardel/run_gpu.sh` is a one-node GPU example. It enables GPU-aware MPI, sets Slurm CPU binding, creates log/output directories, runs `tiny_test.case`, and moves generated `*0.*` output into `output/`.
+
+The scripts source `~/cpu_env.sh` and `~/gpu_env.sh`: copy `cpu_env_dardel.sh` and `gpu_env_dardel.sh` there.
 
 Update the Slurm account, partition, modules, executable, case name, and Dardel/LUMI-specific module comments as needed.
 
@@ -119,6 +121,15 @@ Processes Neko CSV files and removes leading and trailing rows where selected co
 ```
 
 The default selected columns are `3 4 5`. For a directory, the script processes every `*.csv` file directly in that directory.
+
+### `scripts/check_hang.sh`
+
+Checks that a running simulation is not hanging, from the time since the last write to its log. It also reports NaNs in the log. The run scripts start it in the background if `WATCH_SCRIPT` exists and is executable. It only warns in the job output, unless `--cancel` is added. It can also be run by hand:
+
+```bash
+./scripts/check_hang.sh path/to/log.run_<case>
+./scripts/check_hang.sh --max-age 30 path/to/log.run_<case>   # minutes
+```
 
 ### `scripts/parse_diag.py`
 

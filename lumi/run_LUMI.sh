@@ -10,18 +10,25 @@
 
 casename="lat15_deg00_"
 mesh="n80"
-
+CASE_DIR="/scratch/project_465002526/lorenzol/coriolis"
 CASE_FILE="${casename}.case"
+NEKO_EXEC="neko_${casename}"             # user executable built with makeneko, in the submit directory
+
 MESH_FILE="/scratch/project_465002526/lorenzol/meshes/${mesh}.nmsh"
-NEKO_EXEC="neko_${casename}"
-OUTPUT_DIR="/scratch/project_465002526/lorenzol/coriolis/${mesh}/${casename}/"
-LOG_DIR="/scratch/project_465002526/lorenzol/coriolis/${mesh}/logfiles/"
+OUTPUT_DIR="${CASE_DIR}/${mesh}/${casename}/"
+LOG_DIR="${CASE_DIR}/${mesh}/logfiles/"
+LOG_FILE="${LOG_DIR}/log.run_${casename}"
+ENV_FILE="${HOME}/gpu_env.sh"            # copy of gpu_env_lumi.sh
+CLEAN_SCRIPT="/users/lorenzol/scripts/clean_csv.sh"
+WATCH_SCRIPT="/users/lorenzol/scripts/check_hang.sh"
+
+SBATCH_TIME=$(grep -m1 "^#SBATCH --time=" "$0" | cut -d'=' -f2 | awk '{print $1}')
 
 echo "Running Neko with the following settings:"
 echo "  Job Name: $SLURM_JOB_NAME"
-echo "  Account: $SLURM_ACCOUNT"
-echo "  Time Limit: $SLURM_TIME"    
-echo "  Partition: $SLURM_PARTITION"
+echo "  Account: $SLURM_JOB_ACCOUNT"
+echo "  Time Limit: $SBATCH_TIME"
+echo "  Partition: $SLURM_JOB_PARTITION"
 echo "  Nodes: $SLURM_NNODES"
 echo "  Tasks per Node: $SLURM_NTASKS_PER_NODE"
 echo "  GPUs per Node: $SLURM_GPUS_PER_NODE"
@@ -31,20 +38,16 @@ echo "  Case File: $CASE_FILE"
 echo "  Neko Executable: $NEKO_EXEC"
 echo "  Output Directory: $OUTPUT_DIR"
 
-ml CrayEnv cce/19.0.0 craype-accel-amd-gfx90a rocm/6.3.4 cray-python
+mkdir -p "${LOG_DIR}" "${OUTPUT_DIR}"
 
-# Load modules for the GNU CPU environment
-# # OPENMP BUG FIX! # #
-ml PrgEnv-gnu cray-mpich/9.0.1
-ml craype-accel-amd-gfx90a rocm/6.3.4
-
+# Modules and variables: must match the environment the executable was built with
+if [ ! -f "$ENV_FILE" ]; then
+    echo "Error: environment file not found: $ENV_FILE"
+    exit 1
+fi
+source "$ENV_FILE"
 export OMP_NUM_THREADS=2
-export MPICH_GPU_SUPPORT_ENABLED=1
-export NEKO_GS_STRTGY=3
-export JSON_INSTALL=/users/lorenzol/json-fortran/b
-export LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:${JSON_INSTALL}/lib64/
-export PKG_CONFIG_PATH=${PKG_CONFIG_PATH}:${JSON_INSTALL}/lib64/pkgconfig
-export LD_LIBRARY_PATH=$CRAY_LD_LIBRARY_PATH:$LD_LIBRARY_PATH
+ml list 2>&1   # log the loaded modules
 
 if [ "$SLURM_NTASKS_PER_NODE" -ne "$SLURM_GPUS_PER_NODE" ]; then
     echo "Error: Rank-to-GPU mismatch. Tasks: $SLURM_NTASKS_PER_NODE, GPUs: $SLURM_GPUS_PER_NODE"
@@ -66,34 +69,40 @@ else
     echo "Large case detected. Applying optimized hex masks."
 fi
 
-if [ ! -d $LOG_DIR ]; then
-    mkdir $LOG_DIR
-fi
-
-if [ ! -d ${OUTPUT_DIR} ]; then
-    mkdir ${OUTPUT_DIR}
-fi
-
-ml list
-
-cat << EOF > select_gpu
+# Set up GPU run
+cat << EOF > ./select_gpu
 #!/bin/bash
 
 export ROCR_VISIBLE_DEVICES=\$SLURM_LOCALID
 exec \$*
 EOF
-
 chmod +x ./select_gpu
 
-d="$(date +%F_%H-%M-%S)"
-
+# Update the case file (run script is the master)
 sed -i "s|\"output_directory\":.*|\"output_directory\": \"$OUTPUT_DIR\",|g" "$CASE_FILE"
 sed -i "s|\"mesh_file\":.*|\"mesh_file\": \"$MESH_FILE\",|g" "$CASE_FILE"
-SBATCH_TIME=$(grep "#SBATCH --time=" "$0" | cut -d'=' -f2)
 sed -i "s|\"job_timelimit\":.*|\"job_timelimit\": \"$SBATCH_TIME\",|g" "$CASE_FILE"
+cp "$CASE_FILE" "${OUTPUT_DIR}"          # keep the case next to its output (nekabl looks for it there)
 
-srun -u --cpu-bind=${BIND_SETTING},verbose ./select_gpu ./${NEKO_EXEC} ${CASE_FILE} > $LOG_DIR/log.run_$casename 2>&1
+# Check in the background that the log keeps being written (warns in the job output)
+if [ -x "$WATCH_SCRIPT" ]; then
+    "$WATCH_SCRIPT" --watch "$LOG_FILE" &
+    WATCH_PID=$!
+fi
 
-rm -rf ./select_gpu
-mv *0.* ${OUTPUT_DIR}
-./users/lorenzol/scripts/clean_csv.sh ${OUTPUT_DIR}
+# Run and log the case
+srun -u --cpu-bind=${BIND_SETTING},verbose ./select_gpu ./${NEKO_EXEC} ${CASE_FILE} > "${LOG_FILE}" 2>&1
+
+# Clean after the run
+[ -n "$WATCH_PID" ] && kill "$WATCH_PID" 2>/dev/null
+rm -f ./select_gpu
+mv *0.* "${OUTPUT_DIR}"
+if [ -n "$CLEAN_SCRIPT" ] && [ -x "$CLEAN_SCRIPT" ]; then
+    "$CLEAN_SCRIPT" "${OUTPUT_DIR}"
+fi
+
+# Run postprocessing script, if nekabl is installed
+if command -v nekabl-summary > /dev/null; then
+    nekabl-summary "${OUTPUT_DIR}" --log "${LOG_FILE}"   # text summary of the PP (case, log, files, u*, L, zi ...)
+    nekabl-explore "${OUTPUT_DIR}"                       # ~30 figures + summary.txt in ./nekabl_figures
+fi
