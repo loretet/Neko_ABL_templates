@@ -119,8 +119,8 @@ contains
     call neko_registry%add_field(u%dof,"sponge_fringe")
     fringe => neko_registry%get_field("sponge_fringe")
 
-    zmin_spng = 1800.0_rp
-    delta_spng = 150.0_rp
+    zmin_spng = 50.0_rp
+    delta_spng = 30.0_rp
     fringe%x(:,1,1,1) = 0.0_rp
 
     do i = 1, fringe%size()
