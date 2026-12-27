@@ -95,7 +95,7 @@
                     ],
                     "sampling": {
                         "type": "distance",
-                        "value": 15
+                        "value": 15.0
                     }
                 }
             ]
